@@ -273,6 +273,81 @@
     #soundToggle svg { width: 16px; height: 16px; flex-shrink: 0; }
     #soundToggle[aria-pressed="false"] { color: rgba(255, 229, 236, 0.7); border-color: rgba(255, 255, 255, 0.14); }
 
+    /* ---------- Corner keepsake photo ---------- */
+    #photoCard {
+      position: fixed;
+      bottom: 80px;
+      right: clamp(16px, 3.5vw, 44px);
+      z-index: 4;
+      width: clamp(104px, 22vw, 220px);
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(24, 9, 34, 0.56);
+      border: 1px solid rgba(255, 214, 224, 0.24);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 77, 109, 0.2);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(20px) scale(0.92);
+      filter: blur(6px);
+      transition:
+        opacity 2.4s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 2.4s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 2.4s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 2.4s ease;
+    }
+    #photoCard.left {
+      right: auto;
+      left: clamp(16px, 3.5vw, 44px);
+    }
+    #photoCard.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+    #photoCard .photo-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 117, 143, 0.24), rgba(20, 6, 31, 0.9));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #photoCard img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #photoCard .photo-fallback {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 12px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #ffd6e0;
+    }
+    #photoCard.broken img { display: none; }
+    #photoCard.broken .photo-fallback { display: flex; }
+
+    @media (max-width: 640px) {
+      #photoCard {
+        bottom: 74px;
+        width: clamp(92px, 26vw, 130px);
+        padding: 6px;
+        border-radius: 14px;
+      }
+      #photoCard .photo-wrap { border-radius: 9px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .heart-icon { animation: none; }
       .line.show {
@@ -281,6 +356,11 @@
         transform: none;
       }
       .shake { animation: none; }
+      #photoCard {
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+        transform: none;
+        filter: none;
+      }
     }
   </style>
 </head>
@@ -313,6 +393,19 @@
   <!-- Messages appear here, one line at a time -->
   <div id="messages" aria-live="polite"></div>
 
+  <!-- Keepsake photo slowly reveals in the corner after the tree grows -->
+  <figure id="photoCard" aria-hidden="true">
+    <div class="photo-wrap">
+      <img id="photoImg" src="" alt="Special birthday memory" referrerpolicy="no-referrer">
+      <div class="photo-fallback">
+        <svg width="28" height="28" viewBox="-20 -20 40 40" aria-hidden="true">
+          <path d="M0 14 C-24 -2 -17 -19 0 -8 C17 -19 24 -2 0 14 Z" fill="#ff758f"/>
+        </svg>
+        <span>For You</span>
+      </div>
+    </div>
+  </figure>
+
   <button id="soundToggle" type="button" aria-pressed="true" aria-label="Toggle music">
     <svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M9 18V5l12-2v13"></path>
@@ -339,6 +432,8 @@
         musicEnabled: true,                         // play sweet love song after unlocking
         musicVolume: 0.45,                          // master music volume (0.0 to 1.0)
         musicUrl: '',                               // optional external .mp3 URL (leave '' for built-in love song)
+        photoUrl: 'https://res.cloudinary.com/oomxhs6j/image/upload/v1796147163/Screenshot_2026-12-01_231352_cinaux.png',
+        photoSide: 'right',                         // 'right' or 'left' corner
         messages: [
           'Happy Birthday Roshini!',                        // first line = big script title
           'May every day bring you smiles and success',
@@ -359,6 +454,18 @@
       const replayBtn = document.getElementById('replay');
       const soundBtn = document.getElementById('soundToggle');
       const soundLabel = document.getElementById('soundLabel');
+      const photoCard = document.getElementById('photoCard');
+      const photoImg = document.getElementById('photoImg');
+
+      if (CONFIG.photoSide === 'left') {
+        photoCard.classList.add('left');
+      }
+      if (CONFIG.photoUrl && CONFIG.photoUrl.trim()) {
+        photoImg.addEventListener('error', function () {
+          photoCard.classList.add('broken');
+        });
+        photoImg.src = CONFIG.photoUrl.trim();
+      }
 
       const reducedMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -629,6 +736,12 @@
         }
         const first = reducedMotion ? 200 : (treeEnd + 0.3) * 1000;
         const gap = reducedMotion ? 600 : CONFIG.lineGapMs;
+        if (CONFIG.photoUrl && CONFIG.photoUrl.trim()) {
+          timers.push(setTimeout(() => {
+            photoCard.setAttribute('aria-hidden', 'false');
+            photoCard.classList.add('visible');
+          }, first));
+        }
         lines.forEach((text, i) => {
           timers.push(setTimeout(() => addLine(text, i === 0), first + i * gap));
         });
@@ -1039,6 +1152,8 @@
         clearTimers();
         msgEl.innerHTML = '';
         replayBtn.classList.remove('visible');
+        photoCard.classList.remove('visible');
+        photoCard.setAttribute('aria-hidden', 'true');
         falling.length = 0;
         treeEnd = 0;
         tree = build(0, 1, 0);
