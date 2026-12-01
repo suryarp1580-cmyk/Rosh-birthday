@@ -1,0 +1,6 @@
+{
+  "name": "A Birthday Gift For You",
+  "description": "A single-file interactive birthday gift featuring a password-protected night sky, a growing heart-leaf tree on HTML5 Canvas, and animated birthday wishes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

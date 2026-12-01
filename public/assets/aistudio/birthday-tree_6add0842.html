@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A Birthday Gift For You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      color: #fff;
+      font-family: 'Poppins', system-ui, sans-serif;
+      background: radial-gradient(ellipse at 50% 100%, #3a0f2e 0%, #14061f 55%, #05020a 100%);
+    }
+
+    canvas#scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ---------- Password screen ---------- */
+    #lock {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+    #lock.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .card {
+      width: min(92vw, 380px);
+      padding: 38px 28px 30px;
+      text-align: center;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 77, 109, 0.15);
+    }
+
+    .heart-icon { width: 54px; height: 54px; margin: 0 auto 14px; animation: beat 1.4s ease-in-out infinite; }
+    @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+
+    .card h1 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .card p.sub { font-size: 0.9rem; font-weight: 300; color: #ffc2d1; margin-bottom: 22px; }
+
+    .card input {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1rem;
+      text-align: center;
+      letter-spacing: 0.18em;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .card input:focus { border-color: #ff4d6d; box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.25); }
+    .card input::placeholder { letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.4); }
+
+    .card button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff4d6d, #c9184a);
+      box-shadow: 0 8px 24px rgba(201, 24, 74, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card button:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(201, 24, 74, 0.55); }
+    .card button:active { transform: translateY(0); }
+
+    #error { min-height: 22px; margin-top: 12px; font-size: 0.85rem; color: #ff8fa3; }
+    #hint { margin-top: 6px; font-size: 0.78rem; opacity: 0.6; font-weight: 300; }
+
+    .shake { animation: shake 0.45s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    /* ---------- Birthday messages ---------- */
+    #messages {
+      position: fixed;
+      top: 5vh;
+      left: 0;
+      right: 0;
+      z-index: 5;
+      padding: 0 16px;
+      text-align: center;
+      pointer-events: none;
+    }
+    .line {
+      opacity: 0;
+      margin: 6px 0;
+      font-size: clamp(1rem, 3.4vw, 1.5rem);
+      font-weight: 300;
+      letter-spacing: 0.03em;
+      color: #ffe5ec;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 77, 109, 0.55);
+    }
+    .line.title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(2.3rem, 8vw, 4.3rem);
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .line.show { animation: pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) forwards; }
+    @keyframes pop {
+      0%   { opacity: 0; transform: scale(0.5) translateY(18px); }
+      60%  { opacity: 1; transform: scale(1.08) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    #replay {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 6;
+      padding: 9px 16px;
+      font-size: 0.8rem;
+      color: #ffd6e0;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.6s, visibility 0.6s, background 0.2s;
+    }
+    #replay.visible { opacity: 1; visibility: visible; }
+    #replay:hover { background: rgba(255, 255, 255, 0.18); }
+  </style>
+</head>
+<body>
+
+  <canvas id="scene"></canvas>
+
+  <!-- Password screen -->
+  <div id="lock">
+    <form class="card" id="card" autocomplete="off">
+      <svg class="heart-icon" viewBox="-20 -20 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff8fa3"/>
+            <stop offset="1" stop-color="#c9184a"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 14 C-24 -2 -17 -19 0 -8 C17 -19 24 -2 0 14 Z" fill="url(#hg)"/>
+      </svg>
+      <h1>A Special Gift</h1>
+      <p class="sub">Enter the secret password to open it</p>
+      <input type="password" id="pw" placeholder="Password" autocomplete="off" autofocus>
+      <button type="submit">Unlock</button>
+      <div id="error"></div>
+      <div id="hint"></div>
+    </form>
+  </div>
+
+  <!-- Messages appear here, one line at a time -->
+  <div id="messages"></div>
+
+  <button id="replay" type="button">Replay</button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==========================================================
+         EDIT ONLY THIS BLOCK TO PERSONALISE THE GIFT
+         ========================================================== */
+      const CONFIG = {
+        password: 'happy123',                       // the password to open the gift
+        hint: 'Hint: happy + 123',                  // shown under the button (use '' to hide)
+        name: '',                                   // e.g. 'Priya'  -> "Happy Birthday, Priya!"
+        lineGapMs: 2000,                            // delay between message lines
+        messages: [
+          'Happy Birthday!',                        // first line = big title
+          'Another year of your beautiful journey begins today',
+          'May every day bring you smiles and success',
+          'May all your dreams bloom like this tree',
+          'Stay happy, stay blessed, always',
+          'With lots of love'
+        ]
+      };
+      /* ========================================================== */
+
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const lockEl = document.getElementById('lock');
+      const cardEl = document.getElementById('card');
+      const pwEl = document.getElementById('pw');
+      const errEl = document.getElementById('error');
+      const hintEl = document.getElementById('hint');
+      const msgEl = document.getElementById('messages');
+      const replayBtn = document.getElementById('replay');
+
+      hintEl.textContent = CONFIG.hint || '';
+
+      /* ---------- Helpers ---------- */
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const easeOutBack = (t) => {
+        const c1 = 1.70158, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      /* ---------- Canvas sizing ---------- */
+      let W = 0, H = 0, dpr = 1, S = 100, baseY = 0;
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        S = Math.min(H * 0.14, W * 0.2);   // trunk length in pixels
+        baseY = H * 0.95;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      /* ---------- Heart sprites (pre-rendered for speed) ---------- */
+      const HEART_COLORS = ['#ff4d6d', '#ff758f', '#ff85a1', '#e5383b', '#ff99ac', '#c9184a'];
+      function makeHeartSprite(color) {
+        const s = 64;
+        const c = document.createElement('canvas');
+        c.width = c.height = s;
+        const g = c.getContext('2d');
+        g.translate(s / 2, s / 2 + 3);
+        g.scale(s / 34, s / 34);
+        g.beginPath();
+        g.moveTo(0, 12);
+        g.bezierCurveTo(-18, -2, -14, -16, 0, -7);
+        g.bezierCurveTo(14, -16, 18, -2, 0, 12);
+        g.closePath();
+        const grad = g.createRadialGradient(-5, -6, 1, 0, 0, 16);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.25, color);
+        grad.addColorStop(1, color);
+        g.fillStyle = grad;
+        g.fill();
+        g.globalAlpha = 0.28;
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.ellipse(-5.5, -6, 3, 1.8, -0.6, 0, Math.PI * 2);
+        g.fill();
+        return c;
+      }
+      const sprites = HEART_COLORS.map(makeHeartSprite);
+
+      /* ---------- Stars ---------- */
+      const stars = Array.from({ length: 140 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.85,
+        r: rnd(0.4, 1.6),
+        ph: rnd(0, 6.28),
+        sp: rnd(0.0008, 0.002)
+      }));
+      function drawStars(now) {
+        ctx.fillStyle = '#fff';
+        for (const st of stars) {
+          ctx.globalAlpha = 0.25 + 0.65 * Math.abs(Math.sin(now * st.sp + st.ph));
+          ctx.beginPath();
+          ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* ---------- Tree generation ---------- */
+      const MAX_DEPTH = 8;
+      let tree = null;
+      let treeEnd = 0;
+
+      function build(depth, len, start) {
+        const dur = Math.max(0.28, 1.6 - depth * 0.22);
+        const node = { depth, len, angle: 0, start, dur, children: [], hearts: [] };
+        treeEnd = Math.max(treeEnd, start + dur);
+
+        // Hearts act as the leaves
+        if (depth >= 3) {
+          node.hearts.push(makeHeart(1, start + dur + rnd(0, 0.3)));
+        }
+        if (depth >= 2) {
+          const extra = depth >= MAX_DEPTH ? 2 : 1 + (Math.random() < 0.5 ? 1 : 0);
+          for (let i = 0; i < extra; i++) {
+            const f = rnd(0.35, 0.9);
+            node.hearts.push(makeHeart(f, start + dur * f + rnd(0, 0.3)));
+          }
+        }
+
+        if (depth < MAX_DEPTH) {
+          const count = depth === 0 ? 2 : (depth <= 2 && Math.random() < 0.4 ? 3 : 2);
+          const spread = rnd(0.55, 0.95);
+          for (let i = 0; i < count; i++) {
+            const child = build(depth + 1, len * rnd(0.74, 0.84), start + dur * 0.9);
+            const slot = count === 1 ? 0 : (i / (count - 1) - 0.5) * spread;
+            child.angle = slot + rnd(-0.12, 0.12);
+            node.children.push(child);
+          }
+        } else {
+          node.children = [];
+        }
+        return node;
+      }
+
+      function makeHeart(f, appear) {
+        return {
+          f: f,
+          off: rnd(-0.25, 0.25),
+          size: rnd(0.7, 1.3),
+          color: Math.floor(Math.random() * sprites.length),
+          ph: rnd(0, 6.28),
+          rot: rnd(-0.5, 0.5),
+          appear: appear
+        };
+      }
+
+      /* ---------- Rendering ---------- */
+      let heartBuf = [];
+      const falling = [];
+      let lastSpawn = 0;
+
+      function drawNode(n, x, y, parentAngle, G, now) {
+        const g = clamp((G - n.start) / n.dur, 0, 1);
+        if (g <= 0) return;
+
+        // Slow left <-> right sway; higher branches move more
+        const sway = Math.sin(now * 0.0011 + n.depth * 0.45) * 0.0065 * (n.depth + 1);
+        const a = parentAngle + n.angle + sway;
+        const L = n.len * S;
+        const ex = x + Math.sin(a) * L * g;
+        const ey = y - Math.cos(a) * L * g;
+
+        ctx.strokeStyle = 'hsl(24, 38%, ' + (20 + n.depth * 2.5) + '%)';
+        ctx.lineWidth = Math.max(1, S * 0.1 * Math.pow(0.78, n.depth));
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        for (const h of n.hearts) {
+          if (G < h.appear) continue;
+          const f = Math.min(h.f, g);
+          heartBuf.push({
+            x: x + Math.sin(a) * L * f + Math.cos(a) * h.off * L,
+            y: y - Math.cos(a) * L * f + Math.sin(a) * h.off * L,
+            rot: h.rot + a * 0.6,
+            h: h
+          });
+        }
+
+        if (g >= 1) {
+          for (const c of n.children) drawNode(c, ex, ey, a, G, now);
+        }
+      }
+
+      function drawGround(G) {
+        const k = clamp(G, 0, 1);
+        ctx.save();
+        ctx.translate(W / 2, baseY + 2);
+        ctx.scale(1, 0.18);
+        const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, S * 1.8);
+        gr.addColorStop(0, 'rgba(255, 77, 109, ' + (0.35 * k) + ')');
+        gr.addColorStop(1, 'rgba(255, 77, 109, 0)');
+        ctx.fillStyle = gr;
+        ctx.fillRect(-S * 2, -S * 2, S * 4, S * 4);
+        ctx.restore();
+      }
+
+      function drawHearts(G, now) {
+        for (const p of heartBuf) {
+          const h = p.h;
+          const b = clamp((G - h.appear) / 0.8, 0, 1);
+          if (b <= 0) continue;
+          const pulse = 1 + 0.07 * Math.sin(now * 0.003 + h.ph);
+          const size = S * 0.13 * h.size * easeOutBack(b) * pulse;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.drawImage(sprites[h.color], -size / 2, -size / 2, size, size);
+          ctx.restore();
+        }
+      }
+
+      function updateFalling(G, now) {
+        if (G > treeEnd + 0.5 && now - lastSpawn > 320 && heartBuf.length && falling.length < 70) {
+          const src = heartBuf[Math.floor(Math.random() * heartBuf.length)];
+          falling.push({
+            x: src.x, y: src.y,
+            vx: rnd(-0.2, 0.2), vy: rnd(0.35, 0.8),
+            rot: src.rot, vr: rnd(-0.02, 0.02),
+            size: S * 0.12 * src.h.size,
+            color: src.h.color, ph: rnd(0, 6.28)
+          });
+          lastSpawn = now;
+        }
+        for (let i = falling.length - 1; i >= 0; i--) {
+          const f = falling[i];
+          f.x += f.vx + Math.sin(now * 0.002 + f.ph) * 0.35;
+          f.y += f.vy;
+          f.rot += f.vr;
+          if (f.y > H + 20) { falling.splice(i, 1); continue; }
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(sprites[f.color], -f.size / 2, -f.size / 2, f.size, f.size);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      let startTime = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        drawStars(now);
+        if (!tree) return;
+
+        const G = (now - startTime) / 1000;
+        drawGround(G);
+        heartBuf = [];
+        ctx.lineCap = 'round';
+        drawNode(tree, W / 2, baseY, 0, G, now);
+        drawHearts(G, now);
+        updateFalling(G, now);
+      }
+      requestAnimationFrame(frame);
+
+      /* ---------- Messages (one line at a time) ---------- */
+      let timers = [];
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+      }
+
+      function addLine(text, isTitle) {
+        const el = document.createElement('div');
+        el.className = 'line' + (isTitle ? ' title' : '');
+        el.textContent = text;
+        msgEl.appendChild(el);
+        void el.offsetWidth;
+        el.classList.add('show');
+      }
+
+      function scheduleMessages() {
+        const lines = CONFIG.messages.slice();
+        if (CONFIG.name && CONFIG.name.trim()) {
+          lines[0] = 'Happy Birthday, ' + CONFIG.name.trim() + '!';
+        }
+        const first = (treeEnd + 0.3) * 1000;
+        lines.forEach((text, i) => {
+          timers.push(setTimeout(() => addLine(text, i === 0), first + i * CONFIG.lineGapMs));
+        });
+        timers.push(setTimeout(() => replayBtn.classList.add('visible'),
+          first + lines.length * CONFIG.lineGapMs + 800));
+      }
+
+      /* ---------- Show control ---------- */
+      function startShow() {
+        clearTimers();
+        msgEl.innerHTML = '';
+        replayBtn.classList.remove('visible');
+        falling.length = 0;
+        treeEnd = 0;
+        tree = build(0, 1, 0);
+        tree.angle = rnd(-0.05, 0.05);
+        startTime = performance.now();
+        scheduleMessages();
+      }
+
+      replayBtn.addEventListener('click', startShow);
+
+      /* ---------- Password logic ---------- */
+      cardEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const typed = pwEl.value.trim().toLowerCase();
+        if (typed === CONFIG.password.trim().toLowerCase()) {
+          errEl.textContent = '';
+          lockEl.classList.add('hide');
+          setTimeout(startShow, 700);
+        } else {
+          errEl.textContent = 'That is not the right password. Try again.';
+          cardEl.classList.remove('shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('shake');
+          pwEl.select();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

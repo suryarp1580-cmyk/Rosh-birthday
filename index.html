@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A Birthday Gift For You</title>
+  <meta name="description" content="A single-file interactive birthday gift featuring a password-protected night sky, a growing heart-leaf tree on HTML5 Canvas, and animated birthday wishes.">
+  <meta property="og:title" content="A Birthday Gift For You">
+  <meta property="og:description" content="A single-file interactive birthday gift featuring a password-protected night sky, a growing heart-leaf tree on HTML5 Canvas, and animated birthday wishes.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      color: #fff;
+      font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse at 50% 100%, #3a0f2e 0%, #14061f 55%, #05020a 100%);
+    }
+
+    canvas#scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ---------- Password screen ---------- */
+    #lock {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+    #lock.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .card {
+      width: min(92vw, 390px);
+      padding: 36px 28px 30px;
+      text-align: center;
+      border-radius: 20px;
+      background: rgba(24, 9, 34, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 42px rgba(255, 77, 109, 0.14);
+    }
+
+    .heart-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      animation: beat 1.4s ease-in-out infinite;
+    }
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      15% { transform: scale(1.18); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.12); }
+    }
+
+    .card h1 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.25rem;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-bottom: 6px;
+      color: #fff;
+      text-wrap: balance;
+    }
+    .card p.sub {
+      font-size: 0.92rem;
+      font-weight: 300;
+      color: #ffd6e0;
+      margin-bottom: 22px;
+      letter-spacing: 0.01em;
+    }
+
+    .card input {
+      width: 100%;
+      min-height: 48px;
+      padding: 13px 16px;
+      font-family: inherit;
+      font-size: 1rem;
+      text-align: center;
+      letter-spacing: 0.18em;
+      color: #fff;
+      background: rgba(5, 2, 10, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .card input:focus {
+      border-color: #ff4d6d;
+      box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.28);
+    }
+    .card input:focus-visible {
+      outline: 2px solid #ff8fa3;
+      outline-offset: 2px;
+    }
+    .card input::placeholder {
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.48);
+    }
+
+    .card button {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 14px;
+      padding: 13px 24px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff4d6d, #c9184a);
+      box-shadow: 0 8px 24px rgba(201, 24, 74, 0.42);
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s;
+      white-space: nowrap;
+    }
+    .card button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(201, 24, 74, 0.58);
+    }
+    .card button:active { transform: translateY(0); }
+    .card button:focus-visible {
+      outline: 2px solid #ffd6e0;
+      outline-offset: 3px;
+    }
+
+    #error {
+      min-height: 22px;
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: #ff9eb0;
+      font-weight: 400;
+    }
+    #hint {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: rgba(255, 224, 234, 0.78);
+      font-weight: 300;
+    }
+
+    .shake { animation: shake 0.45s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    /* ---------- Birthday messages ---------- */
+    #messages {
+      position: fixed;
+      top: clamp(16px, 4.5vh, 48px);
+      left: 0;
+      right: 0;
+      z-index: 5;
+      padding: 0 18px;
+      text-align: center;
+      pointer-events: none;
+    }
+    .line {
+      opacity: 0;
+      max-width: 680px;
+      margin: 6px auto;
+      font-size: clamp(0.95rem, 3vw, 1.4rem);
+      font-weight: 300;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+      color: #ffe5ec;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 0 18px rgba(255, 77, 109, 0.5);
+      text-wrap: balance;
+    }
+    .line.title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(2.25rem, 7.5vw, 4.2rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .line.show { animation: pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) forwards; }
+    @keyframes pop {
+      0%   { opacity: 0; transform: scale(0.5) translateY(18px); }
+      60%  { opacity: 1; transform: scale(1.08) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    #replay {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 6;
+      min-height: 44px;
+      padding: 10px 20px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 400;
+      color: #ffe5ec;
+      cursor: pointer;
+      background: rgba(24, 9, 34, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      opacity: 0;
+      visibility: hidden;
+      white-space: nowrap;
+      transition: opacity 0.6s ease, visibility 0.6s ease, background 0.18s ease, transform 0.18s ease;
+    }
+    #replay.visible { opacity: 1; visibility: visible; }
+    #replay:hover { background: rgba(255, 77, 109, 0.25); transform: translateY(-1px); }
+    #replay:active { transform: translateY(0); }
+    #replay:focus-visible { outline: 2px solid #ff8fa3; outline-offset: 3px; }
+
+    #soundToggle {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 400;
+      color: #ffe5ec;
+      cursor: pointer;
+      background: rgba(24, 9, 34, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      opacity: 0;
+      visibility: hidden;
+      white-space: nowrap;
+      transition: opacity 0.6s ease, visibility 0.6s ease, background 0.18s ease, transform 0.18s ease;
+    }
+    #soundToggle.visible { opacity: 1; visibility: visible; }
+    #soundToggle:hover { background: rgba(255, 77, 109, 0.25); transform: translateY(-1px); }
+    #soundToggle:active { transform: translateY(0); }
+    #soundToggle:focus-visible { outline: 2px solid #ff8fa3; outline-offset: 3px; }
+    #soundToggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+    #soundToggle[aria-pressed="false"] { color: rgba(255, 229, 236, 0.7); border-color: rgba(255, 255, 255, 0.14); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .heart-icon { animation: none; }
+      .line.show {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+      .shake { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <!-- Password screen -->
+  <div id="lock">
+    <form class="card" id="card" autocomplete="off">
+      <svg class="heart-icon" viewBox="-20 -20 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff8fa3"/>
+            <stop offset="1" stop-color="#c9184a"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 14 C-24 -2 -17 -19 0 -8 C17 -19 24 -2 0 14 Z" fill="url(#hg)"/>
+      </svg>
+      <h1>A Special Gift Rosh</h1>
+      <p class="sub">Enter the secret password to open it...</p>
+      <label for="pw" class="sr-only">Secret password</label>
+      <input type="password" id="pw" placeholder="Password" autocomplete="off" autofocus>
+      <button type="submit">Unlock</button>
+      <div id="error" role="status" aria-live="polite"></div>
+      <div id="hint"></div>
+    </form>
+  </div>
+
+  <!-- Messages appear here, one line at a time -->
+  <div id="messages" aria-live="polite"></div>
+
+  <button id="soundToggle" type="button" aria-pressed="true" aria-label="Toggle music">
+    <svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13"></path>
+      <circle cx="6" cy="18" r="3"></circle>
+      <circle cx="18" cy="16" r="3"></circle>
+    </svg>
+    <span id="soundLabel">Music On</span>
+  </button>
+
+  <button id="replay" type="button">Replay</button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==========================================================
+         EDIT ONLY THIS BLOCK TO PERSONALISE THE GIFT
+         ========================================================== */
+      const CONFIG = {
+        password: 'blue',                       // the password to open the gift
+        hint: 'Hint: Favorite color',                  // shown under the button (use '' to hide)
+        name: '',                                   // e.g. 'Priya' -> "Happy Birthday, Priya!"
+        lineGapMs: 2000,                            // delay between message lines (ms)
+        musicEnabled: true,                         // play sweet love song after unlocking
+        musicVolume: 0.45,                          // master music volume (0.0 to 1.0)
+        musicUrl: '',                               // optional external .mp3 URL (leave '' for built-in love song)
+        messages: [
+          'Happy Birthday Roshini!',                        // first line = big script title
+          'May every day bring you smiles and success',
+          'May all your dreams bloom like this tree',
+          'Stay happy, stay blessed, always'
+        ]
+      };
+      /* ========================================================== */
+
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const lockEl = document.getElementById('lock');
+      const cardEl = document.getElementById('card');
+      const pwEl = document.getElementById('pw');
+      const errEl = document.getElementById('error');
+      const hintEl = document.getElementById('hint');
+      const msgEl = document.getElementById('messages');
+      const replayBtn = document.getElementById('replay');
+      const soundBtn = document.getElementById('soundToggle');
+      const soundLabel = document.getElementById('soundLabel');
+
+      const reducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      hintEl.textContent = CONFIG.hint || '';
+
+      /* ---------- Helpers ---------- */
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const easeOutBack = (t) => {
+        const c1 = 1.70158, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      /* ---------- Canvas sizing ---------- */
+      let W = 0, H = 0, dpr = 1, S = 100, baseY = 0;
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        S = Math.min(H * 0.135, W * 0.2);  // responsive trunk length in px
+        baseY = H * 0.95;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      /* ---------- Pre-rendered heart sprites ---------- */
+      const HEART_COLORS = ['#ff4d6d', '#ff758f', '#ff85a1', '#e5383b', '#ff99ac', '#c9184a'];
+      function makeHeartSprite(color) {
+        const s = 64;
+        const c = document.createElement('canvas');
+        c.width = c.height = s;
+        const g = c.getContext('2d');
+        g.translate(s / 2, s / 2 + 3);
+        g.scale(s / 34, s / 34);
+        g.beginPath();
+        g.moveTo(0, 12);
+        g.bezierCurveTo(-18, -2, -14, -16, 0, -7);
+        g.bezierCurveTo(14, -16, 18, -2, 0, 12);
+        g.closePath();
+        const grad = g.createRadialGradient(-5, -6, 1, 0, 0, 16);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.25, color);
+        grad.addColorStop(1, color);
+        g.fillStyle = grad;
+        g.fill();
+        g.globalAlpha = 0.28;
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.ellipse(-5.5, -6, 3, 1.8, -0.6, 0, Math.PI * 2);
+        g.fill();
+        return c;
+      }
+      const sprites = HEART_COLORS.map(makeHeartSprite);
+
+      /* ---------- Stars ---------- */
+      const stars = Array.from({ length: 140 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.85,
+        r: rnd(0.4, 1.6),
+        ph: rnd(0, 6.28),
+        sp: rnd(0.0008, 0.002)
+      }));
+      function drawStars(now) {
+        ctx.fillStyle = '#fff';
+        for (const st of stars) {
+          ctx.globalAlpha = reducedMotion
+            ? 0.55
+            : 0.25 + 0.65 * Math.abs(Math.sin(now * st.sp + st.ph));
+          ctx.beginPath();
+          ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* ---------- Recursive tree generation ---------- */
+      const MAX_DEPTH = 8;
+      let tree = null;
+      let treeEnd = 0;
+
+      function makeHeart(f, appear) {
+        return {
+          f: f,
+          off: rnd(-0.25, 0.25),
+          size: rnd(0.7, 1.3),
+          color: Math.floor(Math.random() * sprites.length),
+          ph: rnd(0, 6.28),
+          rot: rnd(-0.5, 0.5),
+          appear: appear
+        };
+      }
+
+      function build(depth, len, start) {
+        const dur = Math.max(0.28, 1.6 - depth * 0.22);
+        const node = { depth, len, angle: 0, start, dur, children: [], hearts: [] };
+        treeEnd = Math.max(treeEnd, start + dur);
+
+        if (depth >= 3) {
+          node.hearts.push(makeHeart(1, start + dur + rnd(0, 0.3)));
+        }
+        if (depth >= 2) {
+          const extra = depth >= MAX_DEPTH ? 2 : 1 + (Math.random() < 0.5 ? 1 : 0);
+          for (let i = 0; i < extra; i++) {
+            const f = rnd(0.35, 0.9);
+            node.hearts.push(makeHeart(f, start + dur * f + rnd(0, 0.3)));
+          }
+        }
+
+        if (depth < MAX_DEPTH) {
+          const count = depth === 0 ? 2 : (depth <= 2 && Math.random() < 0.4 ? 3 : 2);
+          const spread = rnd(0.55, 0.95);
+          for (let i = 0; i < count; i++) {
+            const child = build(depth + 1, len * rnd(0.74, 0.84), start + dur * 0.9);
+            const slot = count === 1 ? 0 : (i / (count - 1) - 0.5) * spread;
+            child.angle = slot + rnd(-0.12, 0.12);
+            node.children.push(child);
+          }
+        }
+        return node;
+      }
+
+      /* ---------- Tree & particle rendering ---------- */
+      let heartBuf = [];
+      const falling = [];
+      let lastSpawn = 0;
+
+      function drawNode(n, x, y, parentAngle, G, now) {
+        const g = reducedMotion ? 1 : clamp((G - n.start) / n.dur, 0, 1);
+        if (g <= 0) return;
+
+        // Upper branches sway smoothly with larger amplitude than the trunk
+        const sway = reducedMotion
+          ? 0
+          : Math.sin(now * 0.0011 + n.depth * 0.45) * 0.0065 * (n.depth + 1);
+        const a = parentAngle + n.angle + sway;
+        const L = n.len * S;
+        const ex = x + Math.sin(a) * L * g;
+        const ey = y - Math.cos(a) * L * g;
+
+        ctx.strokeStyle = 'hsl(24, 38%, ' + (20 + n.depth * 2.5) + '%)';
+        ctx.lineWidth = Math.max(1, S * 0.1 * Math.pow(0.78, n.depth));
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        for (const h of n.hearts) {
+          if (!reducedMotion && G < h.appear) continue;
+          const f = Math.min(h.f, g);
+          heartBuf.push({
+            x: x + Math.sin(a) * L * f + Math.cos(a) * h.off * L,
+            y: y - Math.cos(a) * L * f + Math.sin(a) * h.off * L,
+            rot: h.rot + a * 0.6,
+            h: h
+          });
+        }
+
+        if (g >= 1) {
+          for (const c of n.children) drawNode(c, ex, ey, a, G, now);
+        }
+      }
+
+      function drawGround(G) {
+        const k = reducedMotion ? 1 : clamp(G, 0, 1);
+        ctx.save();
+        ctx.translate(W / 2, baseY + 2);
+        ctx.scale(1, 0.18);
+        const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, S * 1.8);
+        gr.addColorStop(0, 'rgba(255, 77, 109, ' + (0.35 * k) + ')');
+        gr.addColorStop(1, 'rgba(255, 77, 109, 0)');
+        ctx.fillStyle = gr;
+        ctx.fillRect(-S * 2, -S * 2, S * 4, S * 4);
+        ctx.restore();
+      }
+
+      function drawHearts(G, now) {
+        for (const p of heartBuf) {
+          const h = p.h;
+          const b = reducedMotion ? 1 : clamp((G - h.appear) / 0.8, 0, 1);
+          if (b <= 0) continue;
+          const pulse = reducedMotion ? 1 : 1 + 0.07 * Math.sin(now * 0.003 + h.ph);
+          const size = S * 0.13 * h.size * easeOutBack(b) * pulse;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.drawImage(sprites[h.color], -size / 2, -size / 2, size, size);
+          ctx.restore();
+        }
+      }
+
+      function updateFalling(G, now) {
+        if (reducedMotion) return;
+        if (G > treeEnd + 0.5 && now - lastSpawn > 320 && heartBuf.length && falling.length < 70) {
+          const src = heartBuf[Math.floor(Math.random() * heartBuf.length)];
+          falling.push({
+            x: src.x,
+            y: src.y,
+            vx: rnd(-0.2, 0.2),
+            vy: rnd(0.35, 0.8),
+            rot: src.rot,
+            vr: rnd(-0.02, 0.02),
+            size: S * 0.12 * src.h.size,
+            color: src.h.color,
+            ph: rnd(0, 6.28)
+          });
+          lastSpawn = now;
+        }
+        for (let i = falling.length - 1; i >= 0; i--) {
+          const f = falling[i];
+          f.x += f.vx + Math.sin(now * 0.002 + f.ph) * 0.35;
+          f.y += f.vy;
+          f.rot += f.vr;
+          if (f.y > H + 20) {
+            falling.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(sprites[f.color], -f.size / 2, -f.size / 2, f.size, f.size);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      let startTime = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        drawStars(now);
+        if (!tree) return;
+
+        const G = (now - startTime) / 1000;
+        drawGround(G);
+        heartBuf = [];
+        ctx.lineCap = 'round';
+        drawNode(tree, W / 2, baseY, 0, G, now);
+        drawHearts(G, now);
+        updateFalling(G, now);
+      }
+      requestAnimationFrame(frame);
+
+      /* ---------- Messages (one line at a time) ---------- */
+      let timers = [];
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+      }
+
+      function addLine(text, isTitle) {
+        const el = document.createElement('div');
+        el.className = 'line' + (isTitle ? ' title' : '');
+        el.textContent = text;
+        msgEl.appendChild(el);
+        void el.offsetWidth;
+        el.classList.add('show');
+      }
+
+      function scheduleMessages() {
+        const lines = CONFIG.messages.slice();
+        if (CONFIG.name && CONFIG.name.trim()) {
+          lines[0] = 'Happy Birthday, ' + CONFIG.name.trim() + '!';
+        }
+        const first = reducedMotion ? 200 : (treeEnd + 0.3) * 1000;
+        const gap = reducedMotion ? 600 : CONFIG.lineGapMs;
+        lines.forEach((text, i) => {
+          timers.push(setTimeout(() => addLine(text, i === 0), first + i * gap));
+        });
+        timers.push(setTimeout(
+          () => replayBtn.classList.add('visible'),
+          first + lines.length * gap + 600
+        ));
+      }
+
+      /* ---------- Sweet Romantic Love Song (Web Audio API) ---------- */
+      const NOTE_MIDI = {
+        C3: 48, D3: 50, E3: 52, F3: 53, G3: 55, A3: 57, Bb3: 58, B3: 59,
+        C4: 60, D4: 62, E4: 64, F4: 65, G4: 67, A4: 69, Bb4: 70, B4: 71,
+        C5: 72, D5: 74, E5: 76, F5: 77, G5: 79, A5: 81, Bb5: 82, B5: 83,
+        C6: 84, D6: 86
+      };
+      const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+      // 16-bar romantic ballad in F major (each bar = 8 eighth-note steps)
+      // Format per step: [melodyNoteOrNull, harmonyNoteOrNull, melodyDurSteps, harmonyDurSteps, vel]
+      const SONG_BPM = 76;
+      const STEP_SEC = 60 / SONG_BPM / 2; // eighth note ~0.395s
+      const SONG_BARS = [
+        // Bar 1: Fmaj7
+        [['A4', 2, 0.85], ['F3', 4, 0.45]],
+        [[null, 0, 0], ['C4', 3, 0.35]],
+        [['C5', 2, 0.9], ['E4', 3, 0.35]],
+        [[null, 0, 0], ['A4', 2, 0.3]],
+        [['F5', 2, 1.0], ['F3', 4, 0.42]],
+        [[null, 0, 0], ['C4', 3, 0.32]],
+        [['E5', 2, 0.92], ['A4', 2, 0.3]],
+        [[null, 0, 0], ['E4', 2, 0.28]],
+        // Bar 2: C/E
+        [['C5', 4, 0.92], ['E3', 4, 0.45]],
+        [[null, 0, 0], ['C4', 3, 0.34]],
+        [[null, 0, 0], ['G4', 3, 0.34]],
+        [[null, 0, 0], ['E4', 2, 0.3]],
+        [['G4', 2, 0.8], ['E3', 4, 0.42]],
+        [[null, 0, 0], ['C4', 3, 0.32]],
+        [['A4', 2, 0.85], ['G4', 2, 0.32]],
+        [[null, 0, 0], ['E4', 2, 0.28]],
+        // Bar 3: Dm7
+        [['D5', 2, 0.88], ['D3', 4, 0.46]],
+        [[null, 0, 0], ['A3', 3, 0.34]],
+        [['F5', 2, 0.95], ['F4', 3, 0.35]],
+        [[null, 0, 0], ['C5', 2, 0.28]],
+        [['A5', 2, 1.0], ['D3', 4, 0.42]],
+        [[null, 0, 0], ['A3', 3, 0.32]],
+        [['G5', 2, 0.9], ['F4', 2, 0.32]],
+        [[null, 0, 0], ['C4', 2, 0.28]],
+        // Bar 4: Am7
+        [['E5', 4, 0.92], ['A3', 4, 0.44]],
+        [[null, 0, 0], ['E4', 3, 0.34]],
+        [[null, 0, 0], ['C5', 3, 0.32]],
+        [[null, 0, 0], ['G4', 2, 0.28]],
+        [['C5', 2, 0.82], ['A3', 4, 0.4]],
+        [[null, 0, 0], ['E4', 3, 0.3]],
+        [['D5', 2, 0.85], ['G4', 2, 0.3]],
+        [[null, 0, 0], ['E4', 2, 0.26]],
+        // Bar 5: Bbmaj7
+        [['D5', 2, 0.88], ['Bb3', 4, 0.46]],
+        [[null, 0, 0], ['F4', 3, 0.35]],
+        [['F5', 2, 0.95], ['A4', 3, 0.34]],
+        [[null, 0, 0], ['D5', 2, 0.28]],
+        [['Bb5', 2, 1.0], ['Bb3', 4, 0.42]],
+        [[null, 0, 0], ['F4', 3, 0.32]],
+        [['A5', 2, 0.92], ['D5', 2, 0.3]],
+        [[null, 0, 0], ['A4', 2, 0.28]],
+        // Bar 6: F/A
+        [['F5', 3, 0.94], ['A3', 4, 0.44]],
+        [[null, 0, 0], ['F4', 3, 0.34]],
+        [[null, 0, 0], ['C5', 3, 0.32]],
+        [['E5', 1, 0.82], ['A4', 2, 0.28]],
+        [['C5', 4, 0.88], ['A3', 4, 0.4]],
+        [[null, 0, 0], ['F4', 3, 0.32]],
+        [[null, 0, 0], ['C5', 2, 0.3]],
+        [[null, 0, 0], ['A4', 2, 0.26]],
+        // Bar 7: Gm7
+        [['G4', 2, 0.82], ['G3', 4, 0.46]],
+        [[null, 0, 0], ['D4', 3, 0.34]],
+        [['Bb4', 2, 0.88], ['F4', 3, 0.34]],
+        [[null, 0, 0], ['Bb4', 2, 0.28]],
+        [['D5', 2, 0.92], ['G3', 4, 0.42]],
+        [[null, 0, 0], ['D4', 3, 0.32]],
+        [['F5', 2, 0.96], ['F4', 2, 0.32]],
+        [[null, 0, 0], ['Bb4', 2, 0.28]],
+        // Bar 8: C7sus4 -> C7
+        [['E5', 3, 0.92], ['C3', 4, 0.46]],
+        [[null, 0, 0], ['G3', 3, 0.34]],
+        [[null, 0, 0], ['F4', 3, 0.32]],
+        [['D5', 1, 0.82], ['Bb4', 2, 0.28]],
+        [['C5', 4, 0.86], ['C3', 4, 0.44]],
+        [[null, 0, 0], ['G3', 3, 0.32]],
+        [[null, 0, 0], ['E4', 2, 0.3]],
+        [[null, 0, 0], ['Bb4', 2, 0.28]],
+        // Bar 9: Fmaj7 (Chorus lift)
+        [['C5', 2, 0.9], ['F3', 4, 0.46]],
+        [[null, 0, 0], ['C4', 3, 0.35]],
+        [['F5', 2, 0.96], ['A4', 3, 0.35]],
+        [[null, 0, 0], ['E4', 2, 0.3]],
+        [['A5', 3, 1.0], ['F3', 4, 0.44]],
+        [[null, 0, 0], ['C4', 3, 0.34]],
+        [[null, 0, 0], ['A4', 2, 0.32]],
+        [['G5', 1, 0.88], ['E4', 2, 0.28]],
+        // Bar 10: C/E
+        [['F5', 2, 0.92], ['E3', 4, 0.46]],
+        [[null, 0, 0], ['C4', 3, 0.34]],
+        [['E5', 2, 0.9], ['G4', 3, 0.34]],
+        [[null, 0, 0], ['C5', 2, 0.3]],
+        [['G5', 2, 0.96], ['E3', 4, 0.42]],
+        [[null, 0, 0], ['C4', 3, 0.32]],
+        [['C5', 2, 0.86], ['G4', 2, 0.3]],
+        [[null, 0, 0], ['E4', 2, 0.28]],
+        // Bar 11: Dm7
+        [['F5', 2, 0.92], ['D3', 4, 0.46]],
+        [[null, 0, 0], ['A3', 3, 0.34]],
+        [['A5', 2, 0.98], ['F4', 3, 0.34]],
+        [[null, 0, 0], ['C5', 2, 0.3]],
+        [['D6', 2, 1.0], ['D3', 4, 0.44]],
+        [[null, 0, 0], ['A3', 3, 0.32]],
+        [['C6', 2, 0.95], ['F4', 2, 0.32]],
+        [[null, 0, 0], ['C5', 2, 0.28]],
+        // Bar 12: Bbmaj7
+        [['Bb5', 2, 0.96], ['Bb3', 4, 0.46]],
+        [[null, 0, 0], ['F4', 3, 0.35]],
+        [['A5', 2, 0.94], ['D5', 3, 0.34]],
+        [[null, 0, 0], ['A4', 2, 0.3]],
+        [['G5', 2, 0.9], ['Bb3', 4, 0.42]],
+        [[null, 0, 0], ['F4', 3, 0.32]],
+        [['F5', 2, 0.92], ['D5', 2, 0.3]],
+        [[null, 0, 0], ['A4', 2, 0.28]],
+        // Bar 13: Gm7
+        [['G5', 2, 0.94], ['G3', 4, 0.46]],
+        [[null, 0, 0], ['D4', 3, 0.34]],
+        [['F5', 2, 0.9], ['Bb4', 3, 0.34]],
+        [[null, 0, 0], ['F4', 2, 0.3]],
+        [['E5', 2, 0.88], ['G3', 4, 0.42]],
+        [[null, 0, 0], ['D4', 3, 0.32]],
+        [['D5', 2, 0.86], ['Bb4', 2, 0.3]],
+        [[null, 0, 0], ['F4', 2, 0.28]],
+        // Bar 14: C7
+        [['E5', 2, 0.9], ['C3', 4, 0.46]],
+        [[null, 0, 0], ['G3', 3, 0.34]],
+        [['G5', 2, 0.95], ['E4', 3, 0.34]],
+        [[null, 0, 0], ['Bb4', 2, 0.3]],
+        [['C5', 4, 0.88], ['C3', 4, 0.44]],
+        [[null, 0, 0], ['G3', 3, 0.32]],
+        [[null, 0, 0], ['E4', 2, 0.3]],
+        [[null, 0, 0], ['Bb4', 2, 0.28]],
+        // Bar 15: Bbmaj7 -> C7
+        [['D5', 2, 0.88], ['Bb3', 4, 0.45]],
+        [[null, 0, 0], ['F4', 3, 0.34]],
+        [['F5', 2, 0.94], ['D5', 3, 0.34]],
+        [[null, 0, 0], ['A4', 2, 0.28]],
+        [['E5', 2, 0.9], ['C3', 4, 0.45]],
+        [[null, 0, 0], ['G3', 3, 0.34]],
+        [['G5', 2, 0.94], ['E4', 2, 0.32]],
+        [[null, 0, 0], ['Bb4', 2, 0.28]],
+        // Bar 16: Fmaj9 (warm cadence)
+        [['F5', 6, 0.96], ['F3', 6, 0.48]],
+        [[null, 0, 0], ['C4', 5, 0.36]],
+        [[null, 0, 0], ['G4', 4, 0.34]],
+        [[null, 0, 0], ['A4', 4, 0.32]],
+        [[null, 0, 0], ['C5', 4, 0.3]],
+        [[null, 0, 0], [null, 0, 0]],
+        [[null, 0, 0], [null, 0, 0]],
+        [[null, 0, 0], [null, 0, 0]]
+      ];
+
+      let audioCtx = null;
+      let masterGain = null;
+      let dryGain = null;
+      let wetGain = null;
+      let extAudio = null;
+      let songTimer = null;
+      let songStep = 0;
+      let nextNoteTime = 0;
+      let musicPlaying = false;
+      let musicMuted = !CONFIG.musicEnabled;
+
+      function createImpulse(ctx, duration, decay) {
+        const len = Math.floor(ctx.sampleRate * duration);
+        const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, decay);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        return buf;
+      }
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 3;
+        comp.attack.value = 0.01;
+        comp.release.value = 0.25;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = musicMuted ? 0 : clamp(CONFIG.musicVolume, 0, 1);
+
+        dryGain = audioCtx.createGain();
+        dryGain.gain.value = 0.78;
+
+        wetGain = audioCtx.createGain();
+        wetGain.gain.value = 0.34;
+
+        const reverbFilter = audioCtx.createBiquadFilter();
+        reverbFilter.type = 'lowpass';
+        reverbFilter.frequency.value = 2400;
+
+        const convolver = audioCtx.createConvolver();
+        convolver.buffer = createImpulse(audioCtx, 2.5, 2.8);
+
+        dryGain.connect(comp);
+        wetGain.connect(convolver);
+        convolver.connect(reverbFilter);
+        reverbFilter.connect(comp);
+
+        comp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+
+      function playPianoNote(noteName, time, durSec, velocity, isMelody) {
+        if (!audioCtx || !noteName || !NOTE_MIDI[noteName]) return;
+        const freq = midiToHz(NOTE_MIDI[noteName]);
+        const peak = velocity * (isMelody ? 0.26 : 0.14);
+        const hold = Math.max(0.55, durSec + (isMelody ? 1.1 : 1.4));
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(isMelody ? 3000 : 1400, time);
+        filter.frequency.exponentialRampToValueAtTime(isMelody ? 820 : 480, time + hold);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.linearRampToValueAtTime(peak, time + (isMelody ? 0.018 : 0.032));
+        env.gain.exponentialRampToValueAtTime(peak * 0.42, time + hold * 0.38);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + hold);
+
+        // Fundamental warm sine
+        const osc1 = audioCtx.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, time);
+        osc1.connect(filter);
+
+        // Soft triangle overtone for bell/felt-piano warmth
+        const osc2 = audioCtx.createOscillator();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq, time);
+        osc2.detune.setValueAtTime(isMelody ? 3 : -3, time);
+        const osc2Gain = audioCtx.createGain();
+        osc2Gain.gain.value = isMelody ? 0.22 : 0.14;
+        osc2.connect(osc2Gain);
+        osc2Gain.connect(filter);
+
+        // Gentle octave shimmer on melody notes
+        let osc3 = null;
+        if (isMelody) {
+          osc3 = audioCtx.createOscillator();
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(freq * 2, time);
+          const osc3Gain = audioCtx.createGain();
+          osc3Gain.gain.setValueAtTime(0.06, time);
+          osc3Gain.gain.exponentialRampToValueAtTime(0.001, time + 0.45);
+          osc3.connect(osc3Gain);
+          osc3Gain.connect(filter);
+        }
+
+        filter.connect(env);
+        if (audioCtx.createStereoPanner) {
+          const pan = audioCtx.createStereoPanner();
+          pan.pan.value = isMelody ? 0.08 : -0.1;
+          env.connect(pan);
+          pan.connect(dryGain);
+          pan.connect(wetGain);
+        } else {
+          env.connect(dryGain);
+          env.connect(wetGain);
+        }
+
+        osc1.start(time);
+        osc2.start(time);
+        osc1.stop(time + hold + 0.05);
+        osc2.stop(time + hold + 0.05);
+        if (osc3) {
+          osc3.start(time);
+          osc3.stop(time + 0.5);
+        }
+      }
+
+      function scheduleSong() {
+        if (!audioCtx || !musicPlaying || musicMuted) return;
+        if (nextNoteTime < audioCtx.currentTime) {
+          nextNoteTime = audioCtx.currentTime + 0.05;
+        }
+        const lookAhead = 0.28;
+        while (nextNoteTime < audioCtx.currentTime + lookAhead) {
+          const step = SONG_BARS[songStep % SONG_BARS.length];
+          const [mel, harm] = step;
+          if (mel[0]) {
+            playPianoNote(mel[0], nextNoteTime, mel[1] * STEP_SEC, mel[2], true);
+          }
+          if (harm[0]) {
+            playPianoNote(harm[0], nextNoteTime, harm[1] * STEP_SEC, harm[2], false);
+          }
+          nextNoteTime += STEP_SEC;
+          songStep = (songStep + 1) % SONG_BARS.length;
+        }
+      }
+
+      function updateSoundUI() {
+        soundBtn.setAttribute('aria-pressed', String(!musicMuted));
+        soundLabel.textContent = musicMuted ? 'Music Off' : 'Music On';
+      }
+
+      function startMusic() {
+        if (!CONFIG.musicEnabled && musicMuted) {
+          soundBtn.classList.add('visible');
+          updateSoundUI();
+          return;
+        }
+        soundBtn.classList.add('visible');
+        updateSoundUI();
+
+        if (CONFIG.musicUrl && CONFIG.musicUrl.trim()) {
+          if (!extAudio) {
+            extAudio = new Audio(CONFIG.musicUrl.trim());
+            extAudio.loop = true;
+            extAudio.volume = clamp(CONFIG.musicVolume, 0, 1);
+          }
+          if (!musicMuted) {
+            extAudio.play().catch(() => {});
+          }
+          musicPlaying = true;
+          return;
+        }
+
+        initAudio();
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (masterGain) {
+          masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+          masterGain.gain.setTargetAtTime(
+            musicMuted ? 0 : clamp(CONFIG.musicVolume, 0, 1),
+            audioCtx.currentTime,
+            0.12
+          );
+        }
+        if (!musicPlaying) {
+          musicPlaying = true;
+          songStep = 0;
+          nextNoteTime = audioCtx.currentTime + 0.08;
+          songTimer = setInterval(scheduleSong, 110);
+          scheduleSong();
+        }
+      }
+
+      soundBtn.addEventListener('click', function () {
+        musicMuted = !musicMuted;
+        updateSoundUI();
+
+        if (extAudio) {
+          if (musicMuted) {
+            extAudio.pause();
+          } else {
+            extAudio.play().catch(() => {});
+          }
+          return;
+        }
+
+        initAudio();
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (masterGain) {
+          masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+          masterGain.gain.setTargetAtTime(
+            musicMuted ? 0 : clamp(CONFIG.musicVolume, 0, 1),
+            audioCtx.currentTime,
+            0.08
+          );
+        }
+        if (!musicMuted) {
+          if (!musicPlaying) {
+            musicPlaying = true;
+            songStep = 0;
+            songTimer = setInterval(scheduleSong, 110);
+          }
+          nextNoteTime = audioCtx.currentTime + 0.05;
+          scheduleSong();
+        }
+      });
+
+      /* ---------- Show control ---------- */
+      function startShow() {
+        clearTimers();
+        msgEl.innerHTML = '';
+        replayBtn.classList.remove('visible');
+        falling.length = 0;
+        treeEnd = 0;
+        tree = build(0, 1, 0);
+        tree.angle = rnd(-0.05, 0.05);
+        startTime = performance.now();
+        scheduleMessages();
+      }
+
+      replayBtn.addEventListener('click', startShow);
+
+      /* ---------- Password logic ---------- */
+      cardEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const typed = pwEl.value.trim().toLowerCase();
+        if (typed === CONFIG.password.trim().toLowerCase()) {
+          errEl.textContent = '';
+          lockEl.classList.add('hide');
+          startMusic();
+          setTimeout(startShow, reducedMotion ? 150 : 700);
+        } else {
+          errEl.textContent = 'That is not the right password. Try again.';
+          cardEl.classList.remove('shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('shake');
+          pwEl.select();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
